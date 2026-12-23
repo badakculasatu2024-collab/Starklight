@@ -1,13 +1,29 @@
 {
   "background_color": "#ffffff",
-  "dir": "ltr",
-  "display": "standalone",
-  "name": "Devlin Keijiro Gautama",
+  "dir": "auto",
+  "display": "fullscreen",
+  "name": "Starklight",
   "orientation": "any",
-  "scope": "/",
-  "short_name": "Devlin Keijiro Gautama",
-  "start_url": "/",
+  "scope": "/Starklight/",
+  "short_name": "Dev",
+  "start_url": "/Starklight/",
   "theme_color": "#ffffff",
-  "description": "APLIKASI YANG BERFUNGSI UNTUK MENGIRIM PESAN, TELEPON SUARA/VIDEO.",
-  "id": "Devlin"
+  "id": "123321",
+  "description": "APP FOR MESSEGING.",
+  "lang": "id",
+  "display_override": [
+    "window-controls-overlay",
+    "fullscreen",
+    "browser"
+  ],
+  "categories": [
+    "multimedia",
+    "multimedia design",
+    "network",
+    "networking",
+    "photo &amp; video",
+    "social",
+    "social networking",
+    "video"
+  ]
 }
