@@ -40,7 +40,6 @@
       display: none !important;
     }
 
-    /* Intro & Auth Center Layout */
     .center-wrap {
       min-height: 100vh;
       display: flex;
@@ -163,7 +162,6 @@
       margin: 16px 0;
     }
 
-    /* App Shell */
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
@@ -239,7 +237,6 @@
       padding: 18px;
     }
 
-    /* Chat */
     .chat-layout {
       display: grid;
       grid-template-columns: 210px 1fr;
@@ -535,34 +532,26 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-    // Ganti blok ini dengan firebaseConfig proyek Firebase Anda
     const firebaseConfig = {
-      apiKey: "ISI_API_KEY_FIREBASE_ANDA",
-      authDomain: "ISI_AUTH_DOMAIN_FIREBASE_ANDA",
-      projectId: "ISI_PROJECT_ID_FIREBASE_ANDA",
-      storageBucket: "ISI_STORAGE_BUCKET_FIREBASE_ANDA",
-      messagingSenderId: "ISI_MESSAGING_SENDER_ID_FIREBASE_ANDA",
-      appId: "ISI_APP_ID_FIREBASE_ANDA"
+      apiKey: "AIzaSyCKJnXHIL3Jsbw6jx-E9aL0y1WvGxAJRlU",
+      authDomain: "starklight-fc2ab.firebaseapp.com",
+      projectId: "starklight-fc2ab",
+      storageBucket: "starklight-fc2ab.firebasestorage.app",
+      messagingSenderId: "893339156027",
+      appId: "1:893339156027:web:cebe1c6863cc49c356e61e",
+      measurementId: "G-XJE52G5VWV"
     };
 
-    const isConfigured = !Object.values(firebaseConfig).some((v) => String(v).startsWith("ISI_"));
-    let auth = null;
-    let db = null;
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
 
-    if (isConfigured) {
-      const app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-    }
-
-    // --- AMBIENT SYNTHWAVE AUDIO (90 BPM) ---
     class AmbientSynth {
       constructor() {
         this.ctx = null;
         this.timer = null;
         this.playing = false;
         this.step = 0;
-        // C minor 7th / Ab major 7th / Bb / G7 arpeggio frequencies
         this.notes = [130.81, 155.56, 196.00, 233.08, 207.65, 261.63, 311.13, 392.00];
       }
 
@@ -582,7 +571,7 @@
         if (this.ctx.state === "suspended") this.ctx.resume();
 
         this.playing = true;
-        const intervalMs = (60 / 90) * 1000 / 2; // eighth notes at 90 BPM
+        const intervalMs = (60 / 90) * 1000 / 2;
         this.timer = setInterval(() => this.playStep(), intervalMs);
         this.playStep();
       }
@@ -626,7 +615,6 @@
 
     const synth = new AmbientSynth();
 
-    // --- DOM ELEMENTS ---
     const introScreen = document.getElementById("intro-screen");
     const authScreen = document.getElementById("auth-screen");
     const appShell = document.getElementById("app-shell");
@@ -655,13 +643,10 @@
 
     btnLanjut.addEventListener("click", () => {
       introScreen.classList.add("hidden");
-      if (isConfigured && auth && auth.currentUser) {
+      if (auth.currentUser) {
         appShell.classList.remove("hidden");
       } else {
         authScreen.classList.remove("hidden");
-        if (!isConfigured) {
-          authMessage.textContent = "firebaseConfig belum diisi. Pasang konfigurasi proyek Firebase Anda di kode index.html agar login & chat aktif.";
-        }
       }
     });
 
@@ -670,14 +655,9 @@
       introScreen.classList.remove("hidden");
     });
 
-    // --- AUTH HANDLERS ---
     const googleProvider = new GoogleAuthProvider();
 
     document.getElementById("btn-google-login").addEventListener("click", async () => {
-      if (!isConfigured || !auth) {
-        authMessage.textContent = "Konfigurasi Firebase belum dipasang.";
-        return;
-      }
       authMessage.textContent = "Membuka login Google...";
       try {
         await signInWithPopup(auth, googleProvider);
@@ -691,10 +671,6 @@
     });
 
     document.getElementById("btn-anon-login").addEventListener("click", async () => {
-      if (!isConfigured || !auth) {
-        authMessage.textContent = "Konfigurasi Firebase belum dipasang.";
-        return;
-      }
       try {
         await signInAnonymously(auth);
       } catch (err) {
@@ -704,10 +680,6 @@
 
     document.getElementById("email-auth-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!isConfigured || !auth) {
-        authMessage.textContent = "Konfigurasi Firebase belum dipasang.";
-        return;
-      }
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
       try {
@@ -718,10 +690,6 @@
     });
 
     document.getElementById("btn-email-register").addEventListener("click", async () => {
-      if (!isConfigured || !auth) {
-        authMessage.textContent = "Konfigurasi Firebase belum dipasang.";
-        return;
-      }
       const name = document.getElementById("auth-display-name").value.trim();
       const email = document.getElementById("auth-email").value.trim();
       const password = document.getElementById("auth-password").value;
@@ -740,12 +708,11 @@
     });
 
     document.getElementById("btn-logout").addEventListener("click", async () => {
-      if (auth && auth.currentUser) {
+      if (auth.currentUser) {
         await signOut(auth);
       }
     });
 
-    // --- USER PROFILE & OWNER ROLE ---
     let currentUserData = null;
     let unsubscribeMessages = null;
     let currentRoom = "umum";
@@ -770,26 +737,23 @@
       const displayName = user.displayName || (user.email ? user.email.split("@")[0] : "Tamu Starklight");
       let role = "member";
 
-      if (db) {
-        const userRef = doc(db, "users", user.uid);
-        const snap = await getDoc(userRef);
-        if (snap.exists()) {
-          const data = snap.data();
-          if (data.role === "owner") role = "owner";
-          await setDoc(userRef, {
-            displayName: data.displayName || displayName,
-            email: user.email || data.email || null,
-            lastSeen: serverTimestamp()
-          }, { merge: true });
-        } else {
-          // Jangan tulis field `role` saat membuat profil baru agar role owner hanya diberikan via Firestore Console/admin
-          await setDoc(userRef, {
-            displayName,
-            email: user.email || null,
-            createdAt: serverTimestamp(),
-            lastSeen: serverTimestamp()
-          }, { merge: true });
-        }
+      const userRef = doc(db, "users", user.uid);
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        const data = snap.data();
+        if (data.role === "owner") role = "owner";
+        await setDoc(userRef, {
+          displayName: data.displayName || displayName,
+          email: user.email || data.email || null,
+          lastSeen: serverTimestamp()
+        }, { merge: true });
+      } else {
+        await setDoc(userRef, {
+          displayName,
+          email: user.email || null,
+          createdAt: serverTimestamp(),
+          lastSeen: serverTimestamp()
+        }, { merge: true });
       }
 
       currentUserData = {
@@ -803,7 +767,6 @@
       ownerBadgeEl.classList.toggle("hidden", role !== "owner");
     }
 
-    // --- REALTIME CHAT ---
     const messagesBox = document.getElementById("messages-box");
     const chatSyncStatus = document.getElementById("chat-sync-status");
     const roomTitleEl = document.getElementById("room-title");
@@ -863,12 +826,6 @@
         unsubscribeMessages = null;
       }
 
-      if (!db) {
-        chatSyncStatus.textContent = "Mode offline/belum terhubung Firestore";
-        messagesBox.innerHTML = `<div class="muted">Hubungkan firebaseConfig untuk mengaktifkan chat real-time.</div>`;
-        return;
-      }
-
       chatSyncStatus.textContent = "Terhubung real-time";
       const q = query(
         collection(db, "messages"),
@@ -892,7 +849,7 @@
 
     document.getElementById("chat-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!db || !currentUserData) return;
+      if (!currentUserData) return;
       const input = document.getElementById("chat-input");
       const text = input.value.trim();
       if (!text) return;
@@ -912,32 +869,27 @@
       }
     });
 
-    if (isConfigured && auth) {
-      onAuthStateChanged(auth, async (user) => {
-        if (user) {
-          await ensureUserProfile(user);
-          authScreen.classList.add("hidden");
-          if (!introScreen.classList.contains("hidden")) {
-            // Biarkan pengguna menyelesaikan layar intro atau klik Lanjut
-          } else {
-            appShell.classList.remove("hidden");
-          }
-          subscribeRoom(currentRoom);
-        } else {
-          currentUserData = null;
-          if (unsubscribeMessages) {
-            unsubscribeMessages();
-            unsubscribeMessages = null;
-          }
-          appShell.classList.add("hidden");
-          if (introScreen.classList.contains("hidden")) {
-            authScreen.classList.remove("hidden");
-          }
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        await ensureUserProfile(user);
+        authScreen.classList.add("hidden");
+        if (introScreen.classList.contains("hidden")) {
+          appShell.classList.remove("hidden");
         }
-      });
-    }
+        subscribeRoom(currentRoom);
+      } else {
+        currentUserData = null;
+        if (unsubscribeMessages) {
+          unsubscribeMessages();
+          unsubscribeMessages = null;
+        }
+        appShell.classList.add("hidden");
+        if (introScreen.classList.contains("hidden")) {
+          authScreen.classList.remove("hidden");
+        }
+      }
+    });
 
-    // --- TABS ---
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const target = btn.dataset.tab;
@@ -948,7 +900,6 @@
       });
     });
 
-    // --- INTELLIGENCE MODULE ---
     document.getElementById("btn-summarize").addEventListener("click", () => {
       const raw = document.getElementById("intel-source-text").value.trim();
       const out = document.getElementById("intel-summary-output");
@@ -986,7 +937,6 @@
       `).join("");
     });
 
-    // --- WHITEHAT MODULE ---
     document.getElementById("wh-password-input").addEventListener("input", (e) => {
       const pw = e.target.value;
       const res = document.getElementById("wh-password-result");
@@ -1044,7 +994,6 @@
       </label>
     `).join("");
 
-    // --- SERVICE WORKER REGISTRATION ---
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
